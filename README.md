@@ -21,8 +21,10 @@ Connection pooling and changefeed helpers live under `lib/rethinkdb/` and are sa
 ## Authentication
 - The app uses [Auth.js](https://authjs.dev/) (NextAuth v4) with a credentials provider backed by the `users` table.
 - Populate `NEXTAUTH_SECRET` (and optionally `NEXTAUTH_URL`) in your environment configuration.
+- The server refuses to start in production without `NEXTAUTH_SECRET`; development falls back to an insecure placeholder so you can iterate quickly.
 - Seed at least one user document with `provider: "credentials"` and a `password_hash` generated via `lib/auth/password.js`.
 - The `/api/auth/[...nextauth]` route exposes the Sign In handlers; consume it from the client or custom UI as needed.
+- Middleware (`middleware.js`) redirects unauthenticated users to `/login`; the UI ships with `/login` and `/register` screens wired to the credentials flow.
 
 ## Schema overview
 The provisioning script aligns with the product requirements: project-centric hierarchy, normalized join tables, and indexes optimized for the main interaction paths.
@@ -74,3 +76,8 @@ All handlers live under `app/api/*`. Each endpoint enforces RBAC based on the `p
 - `/api/cards/[cardId]/comments` (GET, POST) – threaded card discussions.
 - `/api/notifications` (GET, PATCH) – fetch or mark notifications as read.
 - `/api/search` (GET) – card search with filters (project, status, priority, tags, assignees, due windows).
+
+## Web app
+- `/login` and `/register` provide credentials-based access; registration calls `/api/auth/register` and automatically signs the user in.
+- Authenticated screens begin at `/projects`, which lists boards based on `project_members` membership.
+- `/projects/[projectId]` enforces RBAC on the server before rendering the board shell; mismatched permissions redirect back to the project list.
